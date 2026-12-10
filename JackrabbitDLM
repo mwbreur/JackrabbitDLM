@@ -56,6 +56,7 @@ from datetime import datetime
 import socket
 import select
 import json
+import math
 
 Version="0.0.0.2.855"
 BaseDirectory="/home/JackrabbitDLM"
@@ -389,30 +390,42 @@ def ProcessPayload(addr,data):
     # Build the total string.
     data="".join(data)
 
-    # Decode the payload, if encoded.
-    data=dlmDecode(data.strip()).decode('utf-8')
-
+    # Decode and parse untrusted network input. Invalid UTF-8, malformed
+    # encoding, and invalid JSON must reject this request rather than escape
+    # into the server's outer exception handler.
     try:
+        data=dlmDecode(data.strip()).decode('utf-8')
         dataDB=json.loads(data)
-    except: # damaged payload
+    except (UnicodeDecodeError, ValueError, TypeError):
         Statistics['BadPayload']=Statistics.get('BadPayload',0)+1
         WriteError("Payload",addr,data)
         return jsonStatus("BadPayload")
 
-    # Find the lock
-
-    # FileName and Action are required. For memory fetches, FileName is memory ID.
-
-    if 'FileName' not in dataDB \
-    or 'Action' not in dataDB \
-    or 'ID' not in dataDB \
-    or 'Expire' not in dataDB \
-    or not NumberOnly(dataDB['Expire']):
+    # The protocol requires a JSON object. Scalars and arrays are valid JSON,
+    # but cannot be processed as DLM requests.
+    if not isinstance(dataDB,dict):
         Statistics['BadPayload']=Statistics.get('BadPayload',0)+1
-        WriteError("KeyVerify",addr,json.dumps(dataDB))
+        WriteError("KeyVerify",addr,dataDB)
         return jsonStatus("BadPayload")
 
-    dataDB['Expire']=float(dataDB['Expire'])
+    # FileName, Action, and ID are strings; Expire must be a finite number.
+    # Validate types before using values as dictionary keys or calling methods.
+    expire=dataDB.get('Expire')
+    try:
+        expire=float(expire)
+        valid_expire=math.isfinite(expire)
+    except (TypeError, ValueError, OverflowError):
+        valid_expire=False
+
+    if not isinstance(dataDB.get('FileName'),str) \
+    or not isinstance(dataDB.get('Action'),str) \
+    or not isinstance(dataDB.get('ID'),str) \
+    or not valid_expire:
+        Statistics['BadPayload']=Statistics.get('BadPayload',0)+1
+        WriteError("KeyVerify",addr,dataDB)
+        return jsonStatus("BadPayload")
+
+    dataDB['Expire']=expire
 
     # Verify any additional security layers. Identity is OPTIONAL, with the
     # following exceptions:
