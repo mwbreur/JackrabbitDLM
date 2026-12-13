@@ -1,6 +1,6 @@
 # Jackrabbit DLM: High-Performance Lightweight Distributed Lock Manager
 
-**Jackrabbit DLM** is a professional-grade, zero-dependency Distributed Lock Manager (DLM) and volatile state coordinator, engineered for high-concurrency environments where coordinating distributed resources requires speed, simplicity, absolute data privacy, and a minimal footprint.
+**Jackrabbit DLM** is a lightweight Distributed Lock Manager (DLM) and volatile state coordinator, engineered for high-concurrency environments where coordinating distributed resources requires speed, simplicity, absolute data privacy, and a minimal footprint.
 
 As a high-performance alternative to heavy-duty coordinators like Redis, Etcd, or ZooKeeper, Jackrabbit DLM utilizes a **"Blind Vault"** architecture and standard JSON-over-TCP protocol to provide **advisory locking** and **shared state management** while acting as a neutral arbiter that never sees or stores your raw data in plain text.
 
@@ -8,9 +8,9 @@ As a high-performance alternative to heavy-duty coordinators like Redis, Etcd, o
 
 *   **High Contention Resilience:** Built to handle "lock fighting" where multiple nodes compete for the same resource simultaneously.
 *   **Fully Customizable Serialization:** **User-replaceable Encoders and Decoders** allow you to implement your own compression, encryption, or serialization formats.
-*   **Zero Dependencies:** Runs on standard Python 3.x libraries. No external database or complex configuration required.
+*   **Small Runtime Footprint:** Uses Python's standard library plus the `psutil` dependency for process and system memory metrics. No external database is required.
 *   **Volatile KV Store:** Integrated "Put/Get" functionality to share state, counters, or configurations across a network.
-*   **Production-Grade Stability:** Includes 1MB payload protections, automatic server-side Garbage Collection, and detailed hourly performance analytics.
+*   **Production-Grade Stability:** Includes 10MB payload protections, automatic server-side Garbage Collection, and detailed hourly performance analytics.
 
 ## 🔐 Customizable Encoding & Decoding
 
@@ -49,7 +49,7 @@ The server manages the state and enforces lock ownership.
 python3 JackrabbitDLM [host] [port]
 ```
 
-*Default port: 37373. Includes memory exhaustion protection (Max 1MB per payload).*
+*Default port: 37373. Includes memory exhaustion protection (Max 10MB per payload).*
 
 ### 2. Implementation Styles
 
@@ -97,7 +97,7 @@ mem.Put(data=str(count + 1), expire=60)
 The server automatically generates a `JackrabbitDLM.log` with hourly statistics to help you tune your distributed system:
 *   **ALock / AData:** Current active locks and memory objects.
 *   **NotOwner:** Collision detection (when a node tries to hijack a lock it doesn't own).
-*   **DataOverrun:** Blocks attempts to send payloads larger than 1MB.
+*   **DataOverrun:** Blocks attempts to send payloads larger than 10MB.
 *   **ForcedGC:** Logs when the server triggers internal garbage collection to keep the memory footprint lean.
 
 ## 📡 Protocol Specification
@@ -122,9 +122,12 @@ For implementation in **Go, Rust, or Node.js**, communicate via TCP using newlin
 
 ## 🛡️ Security & Guardrails
 
+**Network deployment warning:** The server defaults to binding an empty host address, which listens on all IPv4 interfaces. The built-in encoder is reversible obfuscation, not encryption or authentication, and the TCP server does not provide TLS. Do not expose the service directly to untrusted networks. Restrict access with a firewall and use a trusted private network or a secure tunnel; configure real transport encryption and peer authentication when crossing trust boundaries.
+
+
 Jackrabbit DLM is built to withstand both buggy clients and malicious environments:
 *   **Ownership Enforcement:** Prevents "hijacking." Only the `ID` that created a lock can release or modify it.
-*   **1MB Payload Limit:** Prevents memory exhaustion and "leaching" attacks on the server.
+*   **10MB Payload Limit:** Prevents memory exhaustion and "leaching" attacks on the server.
 *   **Self-Healing TTL:** All locks and data have a mandatory Time-To-Live. If a client crashes, the resource is automatically freed.
 *   **Collision Logging:** The server logs `NotOwner` errors when a process attempts unauthorized access, serving as a built-in IDS.
 
