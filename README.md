@@ -127,7 +127,7 @@ For implementation in **Go, Rust, or Node.js**, communicate via TCP using newlin
 
 Jackrabbit DLM is built to withstand both buggy clients and malicious environments:
 *   **Ownership Enforcement:** Prevents "hijacking." Only the `ID` that created a lock can release or modify it.
-*   **1MB Payload Limit:** Prevents memory exhaustion and "leaching" attacks on the server.
+*   **10MB Payload Limit:** Prevents memory exhaustion and "leaching" attacks on the server.
 *   **Self-Healing TTL:** All locks and data have a mandatory Time-To-Live. If a client crashes, the resource is automatically freed.
 *   **Collision Logging:** The server logs `NotOwner` errors when a process attempts unauthorized access, serving as a built-in IDS.
 
