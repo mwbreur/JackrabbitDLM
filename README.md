@@ -134,3 +134,7 @@ Jackrabbit DLM is built to withstand both buggy clients and malicious environmen
 *   **Discord Support:** [Join the Jackrabbit Ecosystem](https://discord.gg/6m44mV9)
 *   **Patreon:** [Support Development](https://www.patreon.com/RD3277)
 
+## Security
+
+Please see [SECURITY.md](SECURITY.md) for private vulnerability reporting and safe-testing guidance.
+
